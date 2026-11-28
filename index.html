@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>N2 Study</title>
+  <link rel="stylesheet" href="app.css">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    try {
+      var p = JSON.parse(localStorage.getItem("n2s.prefs") || "{}");
+      if (p.theme && p.theme !== "auto") document.documentElement.dataset.theme = p.theme;
+      if (p.font) document.documentElement.dataset.font = p.font;
+      if (p.size) document.documentElement.dataset.size = p.size;
+    } catch (e) {}
+  </script>
+  <script src="data/words.js"></script>
+  <script src="data/quiz_words.js"></script>
+  <script src="data/grammar.js"></script>
+  <script src="data/past.js"></script>
+</head>
+<body>
+  <div id="app" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
