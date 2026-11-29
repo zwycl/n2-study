@@ -583,3 +583,4 @@ a.brand { text-decoration: none; color: inherit; }
   .study.wide .passage { position: static; max-height: none; margin-bottom: 16px; }
 }
 @media (max-width: 640px) { .passage { padding: 16px; } }
+.mp-pastnote { font-size: 13.5px; margin-top: 4px; }

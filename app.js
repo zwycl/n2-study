@@ -703,12 +703,23 @@
       (qs[id] = qs[id] || []).push(qid);
       if (history[qid] && history[qid].right === false) last[id] = 1;
     }
-    var G = cfg && cfg.kind === "grammar", wi = M.cols.indexOf("wid");
+    var G = cfg && cfg.kind === "grammar", wi = M.cols.indexOf("wid"), qi = M.cols.indexOf("q");
+    var past = pastByWord(M);
     M.words.forEach(function (r) {
-      var ids = G ? patQids(r[0]).concat(wi >= 0 && r[wi] ? wordQids([r[wi]]) : []) : wordQids([r[0]]);
+      var ids = G ? patQids(r[0]).concat(qi >= 0 ? r[qi] || [] : [], wi >= 0 && r[wi] ? wordQids([r[wi]]) : [])
+        : wordQids([r[0]]).concat(past[r[0]] || []);
       ids.forEach(function (q) { add(r[0], q); });
     });
     return { n: n, last: last, qs: qs };
+  }
+  // past-paper vocabulary questions that test each map word (tools/build_map.py: M.past = {qid: row})
+  function pastByWord(M) {
+    var out = {};
+    Object.keys(M.past || {}).forEach(function (qid) {
+      var r = M.words[M.past[qid]];
+      if (r && BY_QID[qid]) (out[r[0]] = out[r[0]] || []).push(qid);
+    });
+    return out;
   }
   var MISS_MODES = [["any", "Any mistake"], ["last", "Wrong last time"], ["2", "Wrong 2+ times"], ["3", "Wrong 3+ times"]];
   function mapTopbar(cfg) {
@@ -753,7 +764,7 @@
     var byId = {};
     W.forEach(function (o) { byId[o.id] = o; });
     var mw = mapWrongCounts(M, cfg);
-    var st = mapState = { cfg: cfg, M: M, W: W, byId: byId, wrong: mw.n, lastWrong: mw.last, wrongQs: mw.qs, sel: -1, hover: -1, hide: {},
+    var st = mapState = { cfg: cfg, M: M, W: W, byId: byId, wrong: mw.n, lastWrong: mw.last, wrongQs: mw.qs, past: pastByWord(M), sel: -1, hover: -1, hide: {},
       keep: {}, matches: null, s: 1, s0: 1, tx: 0, ty: 0, cw: 0, ch: 0, dpr: 1, raf: 0 };
     // "Only my mistakes": "" (off), or which mistakes to show (MISS_MODES); remembered between visits
     function missOk(o, mode) {
@@ -988,6 +999,7 @@
       window.history.replaceState(null, "", "#" + cfg.hash);
       showEmpty(); draw();
     }
+    st.selectId = function (id) { var o = byId[id]; if (o && st.sel !== o.i) select(o.i, true); };
     function select(i, center) {
       st.sel = i;
       var o = st.W[i];
@@ -1003,8 +1015,8 @@
         (ex[3] ? '<div class="mp-exen">' + esc(ex[3]) + '</div>' : '') + '</div>';
     }
     function quizQids(o) {
-      if (!G) return wordQids([o.id]);
-      return patQids(o.id).concat(o.wid ? wordQids([o.wid]) : []);
+      if (!G) return wordQids([o.id]).concat(st.past[o.id] || []);
+      return patQids(o.id).concat((o.q || []).filter(function (q) { return BY_QID[q]; }), o.wid ? wordQids([o.wid]) : []);
     }
     function nbItem(n, note, fallback) {
       return '<li data-msel="' + n.i + '"><div class="mp-nbhead"><i style="background:' + colOf(n.c) + '"></i>' +
@@ -1041,6 +1053,7 @@
         (o.exs || []).map(exampleHTML).join("") +
         (o.trap ? '<div class="mp-trap"><b>Test trap</b> ' + esc(o.trap) + '</div>' : '') +
         '<div class="mp-actions">' + (nq ? '<button class="primary" data-mact="quiz">Quiz this pattern · ' + nq + '</button>' : '') +
+        (np ? '<span class="muted mp-pastnote">incl. ' + np + ' past-paper</span>' : '') +
         '<a class="mp-link" href="#grammar=' + o.c + '&g=' + encodeURIComponent(o.id) + '">Pattern page →</a>' +
         (o.wm ? '<a class="mp-link" href="#map=' + encodeURIComponent(o.wid) + '">On the word map →</a>' : '') + '</div>' +
         listsHTML(o);
@@ -1052,7 +1065,7 @@
       var panel = document.getElementById("mapPanel");
       if (!panel) return;
       if (G) return renderGrammarPanel(o, panel);
-      var nq = wordQids([o.id]).length, miss = st.wrong[o.id] || 0;
+      var nq = quizQids(o).length, npast = (st.past[o.id] || []).length, miss = st.wrong[o.id] || 0;
       var sheetLink = '<a class="mp-link" href="#words=' + (WORD[o.id] ? WORD[o.id].row : "a") + '&w=' + encodeURIComponent(o.id) + '">Word page →</a>';
       var html = (st.miss ? '<button class="mp-back" data-mact="misslist">← All ' + missList().length + ' words you got wrong</button>' : '') +
         '<div class="mp-head">' + (o.r && o.r !== o.w ? '<div class="mp-read jp">' + esc(o.r) + '</div>' : '') +
@@ -1062,7 +1075,8 @@
       if (o.ja && o.ja !== o.en) html += '<div class="mp-mean jp">' + esc(o.ja) + '</div>';
       if (o.en) html += '<div class="mp-en">' + esc(o.en) + '</div>';
       html += exampleHTML(o.ex);
-      html += '<div class="mp-actions">' + (nq ? '<button class="primary" data-mact="quiz">Quiz this word · ' + nq + '</button>' : '') + sheetLink + '</div>';
+      html += '<div class="mp-actions">' + (nq ? '<button class="primary" data-mact="quiz">Quiz this word · ' + nq + '</button>' : '') + sheetLink + '</div>' +
+        (npast ? '<div class="mp-pastnote muted">Includes ' + npast + ' past-paper question' + (npast > 1 ? 's' : '') + ' that test' + (npast > 1 ? '' : 's') + ' this word.</div>' : '');
       html += listsHTML(o);
       panel.innerHTML = html;
       panel.scrollTop = 0;
@@ -1215,7 +1229,11 @@
   function route() {
     var h = location.hash.replace(/^#/, ""), m;
     if ((m = h.match(/^(g?map)(?:=(.+))?$/))) {
-      if (mapState && mapState.cfg.hash === m[1] && app.querySelector(".mapwrap")) return;
+      if (mapState && mapState.cfg.hash === m[1] && app.querySelector(".mapwrap")) {
+        // already on this map: a new #map=<id> (typed, or a link) selects that word
+        if (m[2] && mapState.selectId) mapState.selectId(decodeURIComponent(m[2]));
+        return;
+      }
       leavePeek();
       return renderMap(m[2] ? decodeURIComponent(m[2]) : null, MAPS[m[1]]);
     }
