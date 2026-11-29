@@ -536,7 +536,7 @@
       '<div class="big-score"><b>' + pct(ok, ids.length) + '%</b><span class="muted">' + ok + ' of ' + ids.length + ' correct</span></div>';
     html += '<div class="breakdown">' + TYPE_KEYS.filter(function (t) { return byType[t]; }).map(function (t) {
       var b = byType[t];
-      return '<div class="stat"><b>' + pct(b.ok, b.n) + '%</b><span><span class="jp">' + TYPES[t].jp + '</span> · ' + b.ok + '/' + b.n + '</span></div>';
+      return '<div class="stat"><b>' + pct(b.ok, b.n) + '%</b><span><span class="jp">' + (TYPES[t].sec === "p" ? "過去問 " : "") + TYPES[t].jp + '</span> · ' + b.ok + '/' + b.n + '</span></div>';
     }).join("") + '</div>';
     html += '<div class="sumbtns">' + (missed.length ? '<button class="primary" data-act="retry-missed">Retry the ' + missed.length + ' missed</button>' : '') +
       (session.returnTo ? '<button class="secondary" data-act="back">' + backLabel() + '</button>' : '<button class="secondary" data-act="home">Home</button>') + '</div>';
